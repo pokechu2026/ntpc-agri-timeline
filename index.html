@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新北市農業局 Google AI 導入專案進度時程表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #1e40af 0%, #0f766e 100%);
+    color: white;
+    padding: 18px 28px 16px;
+  }
+  header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+  header p { font-size: 12px; opacity: 0.8; margin-top: 3px; }
+
+  .timeline-wrap {
+    padding: 20px 20px 4px;
+    overflow-x: auto;
+  }
+
+  /* Month header */
+  .month-header {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr 1fr 1fr;
+    margin-bottom: 0;
+  }
+  .month-cell {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    background: #e2e8f0;
+    border-radius: 6px 6px 0 0;
+    padding: 6px 0;
+    border-right: 1px solid #cbd5e1;
+  }
+  .month-cell:last-child { border-right: none; }
+  .month-label-spacer { background: transparent; border: none; }
+
+  /* Grid body */
+  .grid-body {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr 1fr 1fr;
+    border: 1px solid #cbd5e1;
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+    background: white;
+    position: relative;
+  }
+
+  .row-label {
+    background: #f1f5f9;
+    border-right: 1px solid #cbd5e1;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    min-height: 52px;
+  }
+  .row-label:last-of-type { border-bottom: none; }
+
+  .grid-col {
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    position: relative;
+    min-height: 52px;
+  }
+  .grid-col:last-child { border-right: none; }
+
+  /* Today line — positioned via JS */
+  .today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ef4444;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .today-label {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 10px;
+    color: #ef4444;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Event chip */
+  .chip {
+    position: absolute;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+    transition: filter 0.1s, transform 0.1s;
+    z-index: 10;
+    border: none;
+    outline: none;
+    text-align: left;
+    line-height: 1.3;
+    top: 50%;
+    transform: translateY(-50%);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .chip:hover { filter: brightness(0.92); transform: translateY(-52%) scale(1.03); }
+  .chip.active { filter: brightness(0.88); transform: translateY(-52%) scale(1.03); }
+
+  /* Color classes */
+  .c-prep  { background: #94a3b8; color: white; }
+  .c-meet  { background: #3b82f6; color: white; }
+  .c-train { background: #10b981; color: white; }
+  .c-check { background: #f59e0b; color: white; }
+  .c-guide { background: #8b5cf6; color: white; }
+  .c-share { background: #f43f5e; color: white; }
+  .c-lazy  { background: #0ea5e9; color: white; }
+
+  /* Money badge */
+  .chip-money::after {
+    content: " 💰";
+    font-size: 10px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 12px 20px;
+    font-size: 11px;
+    color: #475569;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Detail panel */
+  #detail-panel {
+    margin: 0 20px 16px;
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    display: none;
+  }
+  #detail-panel.visible { display: block; }
+  #detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #1e40af;
+    color: white;
+  }
+  #detail-header h3 { font-size: 13px; font-weight: 700; }
+  #detail-date { font-size: 11px; opacity: 0.85; margin-top: 1px; }
+  #close-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #close-btn:hover { background: rgba(255,255,255,0.35); }
+  .detail-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+  }
+  .detail-col {
+    padding: 10px 13px;
+    border-right: 1px solid #e2e8f0;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .detail-col:last-child { border-right: none; }
+  .detail-col h4 {
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 5px;
+  }
+  .detail-col p { color: #334155; }
+
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 10px;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗓 新北市農業局｜Google AI 導入專案進度時程表</h1>
+  <p>115年（2026）6月 → 9月｜20 個里程碑｜晴仁數位 × 新北市農業局</p>
+</header>
+
+<div class="timeline-wrap">
+  <!-- Month headers -->
+  <div class="month-header">
+    <div class="month-label-spacer"></div>
+    <div class="month-cell">6月</div>
+    <div class="month-cell">7月</div>
+    <div class="month-cell">8月</div>
+    <div class="month-cell">9月</div>
+  </div>
+
+  <!-- Grid: 5 rows × 4 months -->
+  <div class="grid-body" id="grid">
+    <!-- Row: 前期準備 -->
+    <div class="row-label" style="grid-column:1;grid-row:1">前期<br>準備</div>
+    <div class="grid-col" style="grid-column:2;grid-row:1" id="r0c6"></div>
+    <div class="grid-col" style="grid-column:3;grid-row:1" id="r0c7"></div>
+    <div class="grid-col" style="grid-column:4;grid-row:1" id="r0c8"></div>
+    <div class="grid-col" style="grid-column:5;grid-row:1" id="r0c9"></div>
+    <!-- Row: 第一階段 A -->
+    <div class="row-label" style="grid-column:1;grid-row:2">第一<br>階段①</div>
+    <div class="grid-col" style="grid-column:2;grid-row:2" id="r1c6"></div>
+    <div class="grid-col" style="grid-column:3;grid-row:2" id="r1c7"></div>
+    <div class="grid-col" style="grid-column:4;grid-row:2" id="r1c8"></div>
+    <div class="grid-col" style="grid-column:5;grid-row:2" id="r1c9"></div>
+    <!-- Row: 第一階段 B -->
+    <div class="row-label" style="grid-column:1;grid-row:3">第一<br>階段②</div>
+    <div class="grid-col" style="grid-column:2;grid-row:3" id="r2c6"></div>
+    <div class="grid-col" style="grid-column:3;grid-row:3" id="r2c7"></div>
+    <div class="grid-col" style="grid-column:4;grid-row:3" id="r2c8"></div>
+    <div class="grid-col" style="grid-column:5;grid-row:3" id="r2c9"></div>
+    <!-- Row: 第二階段 A -->
+    <div class="row-label" style="grid-column:1;grid-row:4">第二<br>階段①</div>
+    <div class="grid-col" style="grid-column:2;grid-row:4" id="r3c6"></div>
+    <div class="grid-col" style="grid-column:3;grid-row:4" id="r3c7"></div>
+    <div class="grid-col" style="grid-column:4;grid-row:4" id="r3c8"></div>
+    <div class="grid-col" style="grid-column:5;grid-row:4" id="r3c9"></div>
+    <!-- Row: 第二階段 B -->
+    <div class="row-label" style="grid-column:1;grid-row:5">第二<br>階段②</div>
+    <div class="grid-col" style="grid-column:2;grid-row:5" id="r4c6"></div>
+    <div class="grid-col" style="grid-column:3;grid-row:5" id="r4c7"></div>
+    <div class="grid-col" style="grid-column:4;grid-row:5" id="r4c8"></div>
+    <div class="grid-col" style="grid-column:5;grid-row:5" id="r4c9"></div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot c-prep"></div>準備作業</div>
+  <div class="legend-item"><div class="legend-dot c-meet"></div>說明會／會議</div>
+  <div class="legend-item"><div class="legend-dot c-train"></div>教育訓練</div>
+  <div class="legend-item"><div class="legend-dot c-check"></div>管考／成果檢核</div>
+  <div class="legend-item"><div class="legend-dot c-guide"></div>顧問輔導</div>
+  <div class="legend-item"><div class="legend-dot c-share"></div>成果分享會 💰</div>
+  <div class="legend-item"><div class="legend-dot c-lazy"></div>懶人包製作</div>
+</div>
+
+<!-- Detail panel -->
+<div id="detail-panel">
+  <div id="detail-header">
+    <div>
+      <h3 id="dp-title"></h3>
+      <div id="detail-date"></div>
+    </div>
+    <button id="close-btn" onclick="closePanel()">✕</button>
+  </div>
+  <div class="detail-cols">
+    <div class="detail-col">
+      <h4>推動策略與執行內容</h4>
+      <p id="dp-strategy"></p>
+    </div>
+    <div class="detail-col">
+      <h4>同仁／主管具體要求</h4>
+      <p id="dp-staff"></p>
+    </div>
+    <div class="detail-col">
+      <h4>廠商協助與交付任務</h4>
+      <p id="dp-vendor"></p>
+    </div>
+  </div>
+</div>
+
+<footer>115年推動進度表 v2｜晴仁數位製作｜2026</footer>
+
+<script>
+// ──────────────────────────────────────────────────────────
+// Data: 20 events from xlsx
+// row: 0=前期準備, 1=第一階段①, 2=第一階段②, 3=第二階段①, 4=第二階段②
+// col: month (6,7,8,9)
+// day: day of month (for positioning within column)
+// ──────────────────────────────────────────────────────────
+const EVENTS = [
+  {
+    title: "完成前置環境建置",
+    date: "6/11 前",
+    row: 0, col: 6, day: 11,
+    color: "c-prep",
+    strategy: "確認 Google Workspace 帳號授權（114 位）、NotebookLM 存取權限設定、資訊科窗口協助確認 IT 環境。",
+    staff: "資訊科窗口確認授權名單，確保各單位至少 1 位同仁可登入 NotebookLM。",
+    vendor: "交付說明會簡報電子檔（含逐字稿）＋示範筆記本 5 本（五類素材）＋L1 科室索引示範本 1 本。",
+    money: false
+  },
+  {
+    title: "課前痛點盤點",
+    date: "6/18 前",
+    row: 0, col: 6, day: 17,
+    color: "c-prep",
+    strategy: "發放課前問卷或訪談各科室，了解現有業務文件管理痛點，作為說明會開場與課程調整依據。",
+    staff: "各科室主管或種子同仁填寫痛點問卷，說明現有 SOP 狀況與最常被問到的業務問題。",
+    vendor: "彙整問卷回覆，產出「痛點地圖」供說明會開場使用；交付上課教材電子檔（6/16前）。",
+    money: false
+  },
+  {
+    title: "🎯 說明會（主管共識）",
+    date: "6/18 10:00–11:00",
+    row: 1, col: 6, day: 18,
+    color: "c-meet",
+    strategy: "向局長、各科室主管說明 NotebookLM 三層式知識庫架構、導入目標、預期產出與課程安排，建立主管共識與支持。",
+    staff: "局長、副局長、各科室主管出席；確認各科室指定 1 位種子同仁。",
+    vendor: "主講說明會（60 分鐘）：展示示範筆記本、說明生產線 7 步驟、解答疑慮，取得主管授權推動。",
+    money: false
+  },
+  {
+    title: "🎓 第一梯次訓練（種子實作）",
+    date: "6/30 全天",
+    row: 1, col: 6, day: 30,
+    color: "c-train",
+    strategy: "8 小時種子實作訓練，每科室 1–2 位種子同仁，現場操作完成至少 1 本流程筆記本（三件套）草稿。",
+    staff: "每科室出席種子同仁，攜帶自選業務文件，課後完成 META 11 欄草稿為最低合格線。",
+    vendor: "主授 8 小時課程（9 堂）；提供四大模具提示詞；課堂示範全流程操作；監控學員進度。",
+    money: false
+  },
+  {
+    title: "微迭代檢核",
+    date: "7/8",
+    row: 2, col: 7, day: 8,
+    color: "c-check",
+    strategy: "各科室種子同仁將課後卡關問題、META/ONEPAGER 欄位調整建議，彙整至科室窗口後統一回報。",
+    staff: "種子同仁整理卡關清單並交科室窗口，針對 META 欄位或 ONEPAGER 結構有不順手之處記錄說明。",
+    vendor: "收集整理各科回饋，確認哪些是共通性問題，準備 7/10 顧問輔導內容。",
+    money: false
+  },
+  {
+    title: "顧問輔導（第一次）",
+    date: "7/10 2hr",
+    row: 1, col: 7, day: 10,
+    color: "c-guide",
+    strategy: "講師到場或線上一對一輔導，針對微迭代收集的共通問題現場解題，協助卡關科室完成流程筆記本草稿。",
+    staff: "種子同仁帶著卡關問題出席（優先實體），建議各科至少 1 人出席；主管可擇時了解進度。",
+    vendor: "主講 2 小時輔導課；提供個別科室針對性建議；更新架構若有 v2.0 調整需求。",
+    money: false
+  },
+  {
+    title: "懶人包發布",
+    date: "7/17 前",
+    row: 2, col: 7, day: 17,
+    color: "c-lazy",
+    strategy: "將四大模具、新人三問驗證法、常見錯誤集整合成懶人包圖卡，方便種子同仁自學與轉訓。",
+    staff: "種子同仁收到懶人包後自行複習，可發給科內其他同仁預習；提供回饋意見給講師。",
+    vendor: "製作並發布懶人包圖卡（PDF／圖片）；上架至講義專區 Notion 頁面。",
+    money: false
+  },
+  {
+    title: "成果繳交",
+    date: "7/24",
+    row: 1, col: 7, day: 24,
+    color: "c-check",
+    strategy: "種子同仁繳交作品（流程筆記本＋三件套＋FILES），以「定義完成」五條檢核，做到哪算到哪。",
+    staff: "每位種子同仁繳交：筆記本連結＋META docx＋ONEPAGER docx＋FILES 清單，科室窗口彙整。",
+    vendor: "審閱各科繳交作品，準備 7/31 分享會點評內容；統計完成率。",
+    money: false
+  },
+  {
+    title: "🎤 概念驗證分享會",
+    date: "7/31",
+    row: 2, col: 7, day: 31,
+    color: "c-share",
+    strategy: "第一階段成果分享，各科室種子同仁向主管展示流程筆記本成果，強化主管信心以利第二階段擴大導入。",
+    staff: "主管出席；種子同仁準備 3 分鐘快閃展示（業務介紹＋現場問答＋踩坑分享）。",
+    vendor: "主持分享會；即席點評；確認二期款請款條件達成；交付提示詞分享庫初版。",
+    money: true
+  },
+  {
+    title: "擴大導入會議",
+    date: "8/7",
+    row: 3, col: 8, day: 7,
+    color: "c-meet",
+    strategy: "以第一階段成果為基礎，說明第二梯次推廣計畫，確認各科室擴大參與名單（種子→全科推廣）。",
+    staff: "各科室主管與種子同仁出席；確認第二梯次參與人數（預計 30–50 人實體＋線上）。",
+    vendor: "說明第二梯次課程（範本臨摹）方向；確認素材準備狀況；彙整第一階段架構調整建議。",
+    money: false
+  },
+  {
+    title: "🎓 第二梯次訓練（範本臨摹）",
+    date: "8/20 全天",
+    row: 3, col: 8, day: 20,
+    color: "c-train",
+    strategy: "8 小時第二梯次訓練，全員參考種子同仁已完成的流程筆記本範本，臨摹建立自己科室的流程筆記本。",
+    staff: "全體授權同仁（或各科多位）出席；種子同仁擔任科內支援角色；攜帶自選業務文件。",
+    vendor: "主授 8 小時課程（調整版）；強化範本臨摹操作；提示詞分享庫正式對外開放。",
+    money: false
+  },
+  {
+    title: "顧問輔導（第二次）",
+    date: "9/4",
+    row: 4, col: 9, day: 4,
+    color: "c-guide",
+    strategy: "第二梯次後的卡關問題集中輔導，協助完成度較低的科室補強，並確認上線狀態。",
+    staff: "各科室代表出席；帶著第二梯次後的卡關清單；確認 L1 科室索引掛載進度。",
+    vendor: "主講 2 小時輔導課；協助各科完成「上線三動作」（去草稿標記、轉科室帳號、掛 L1 索引）。",
+    money: false
+  },
+  {
+    title: "成果檢核",
+    date: "9/11",
+    row: 3, col: 9, day: 11,
+    color: "c-check",
+    strategy: "最終成果驗收，以「定義完成」五條逐科檢核，統計各科流程筆記本完成數量，產出結案報告底稿。",
+    staff: "各科室繳交最終作品清單；主管確認科室成果符合局級品質標準。",
+    vendor: "執行驗收核查；製作成果統計報告；準備結案分享會展示素材。",
+    money: false
+  },
+  {
+    title: "🏆 專案成果分享會（結案）",
+    date: "9/18",
+    row: 4, col: 9, day: 18,
+    color: "c-share",
+    strategy: "全案結案分享會，展示各科室知識庫建立成果，由局長或主管主持，對外/對內展示轉型成效。",
+    staff: "全體參與同仁出席（含線上）；主管主持；各科代表展示亮點成果；局長致詞。",
+    vendor: "主持分享會；交付結案報告（含成果統計、架構文件、維運指南）；確認三期款請款。",
+    money: true
+  }
+];
+
+// ──────────────────────────────────────────────────────────
+// Render chips
+// ──────────────────────────────────────────────────────────
+function pct(day, daysInMonth) {
+  // position within a month column: day/daysInMonth, offset from 4% to 88%
+  return 4 + (day / daysInMonth) * 84;
+}
+
+const DAYS = { 6: 30, 7: 31, 8: 31, 9: 30 };
+
+EVENTS.forEach((e, i) => {
+  const cellId = `r${e.row}c${e.col}`;
+  const cell = document.getElementById(cellId);
+  if (!cell) return;
+
+  const chip = document.createElement('button');
+  chip.className = `chip ${e.color}${e.money ? ' chip-money' : ''}`;
+  chip.textContent = e.title;
+  chip.title = `${e.title}｜${e.date}`;
+  chip.style.left = pct(e.day, DAYS[e.col]) + '%';
+  chip.dataset.idx = i;
+  chip.addEventListener('click', () => showDetail(i));
+  cell.appendChild(chip);
+});
+
+// ──────────────────────────────────────────────────────────
+// Today marker at 6/18
+// ──────────────────────────────────────────────────────────
+function placeTodayMarker() {
+  const grid = document.getElementById('grid');
+  const gridRect = grid.getBoundingClientRect();
+
+  // We need all 4 month columns' positions
+  // Columns: r0c6 through r4c6 are all in month 6
+  const jun6 = document.getElementById('r0c6');
+  const jul7 = document.getElementById('r0c7');
+  if (!jun6 || !jul7) return;
+
+  const jun6Rect = jun6.getBoundingClientRect();
+  const col6Left = jun6Rect.left - gridRect.left;
+  const col6Width = jun6Rect.width;
+
+  // Today: 6/18 → pct in month 6
+  const todayPct = pct(18, 30);
+  const todayX = col6Left + col6Width * (todayPct / 100);
+
+  const line = document.createElement('div');
+  line.className = 'today-line';
+  line.style.left = todayX + 'px';
+  const label = document.createElement('div');
+  label.className = 'today-label';
+  label.textContent = '今日';
+  line.appendChild(label);
+  grid.style.position = 'relative';
+  grid.appendChild(line);
+}
+
+window.addEventListener('load', placeTodayMarker);
+window.addEventListener('resize', () => {
+  const old = document.querySelector('.today-line');
+  if (old) old.remove();
+  placeTodayMarker();
+});
+
+// ──────────────────────────────────────────────────────────
+// Detail panel
+// ──────────────────────────────────────────────────────────
+let activeChip = null;
+
+function showDetail(idx) {
+  const e = EVENTS[idx];
+  document.getElementById('dp-title').textContent = e.title;
+  document.getElementById('detail-date').textContent = e.date;
+  document.getElementById('dp-strategy').textContent = e.strategy;
+  document.getElementById('dp-staff').textContent = e.staff;
+  document.getElementById('dp-vendor').textContent = e.vendor;
+
+  const panel = document.getElementById('detail-panel');
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // Update header color to match chip
+  const colorMap = {
+    'c-prep': '#64748b', 'c-meet': '#1d4ed8', 'c-train': '#059669',
+    'c-check': '#d97706', 'c-guide': '#7c3aed', 'c-share': '#e11d48', 'c-lazy': '#0284c7'
+  };
+  document.getElementById('detail-header').style.background = colorMap[e.color] || '#1e40af';
+
+  // Active chip highlight
+  if (activeChip) activeChip.classList.remove('active');
+  const chips = document.querySelectorAll(`.chip[data-idx="${idx}"]`);
+  if (chips.length) { activeChip = chips[0]; activeChip.classList.add('active'); }
+}
+
+function closePanel() {
+  document.getElementById('detail-panel').classList.remove('visible');
+  if (activeChip) activeChip.classList.remove('active');
+  activeChip = null;
+}
+</script>
+</body>
+</html>
